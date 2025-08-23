@@ -3,6 +3,7 @@ includelib user32.lib
 includelib bcrypt.lib
 
 ;print a random number. later updates will track what happens to numbers step by step in the xoshiro 256 prng. learning exercise for me.
+;edit: this program is not correctly outputting numbers after more testing. will add a new fixed version later.
 extern BCryptGenRandom:PROC
 extern WriteConsoleA:PROC
 extern GetStdHandle:PROC
