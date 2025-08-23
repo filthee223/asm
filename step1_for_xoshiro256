@@ -1,0 +1,85 @@
+includelib kernel32.lib
+includelib user32.lib
+includelib bcrypt.lib
+
+;print a random number. later updates will track what happens to numbers step by step in the xoshiro 256 prng. learning exercise for me.
+extern BCryptGenRandom:PROC
+extern WriteConsoleA:PROC
+extern GetStdHandle:PROC
+
+.DATA?
+random		QWORD ?
+printable	BYTE 21 DUP (?)
+
+.CODE
+main	PROC
+
+sub		rsp, 40 ;align
+
+;get random number and put in random
+;=========================================================================================================
+
+gen_random:
+mov		rcx, 0
+lea		rdx, random
+mov		r8,  8
+mov		r9,  2
+call	BCryptGenRandom
+
+;set up repeated division by 10 to grab each number, add 48, push to stack (ones will be at the bottom,
+; tens quadrillion at top)
+;=========================================================================================================
+
+lea		r15, BYTE PTR printable ;get address of printable
+mov		rax, [random] 		    ;get random to be divided
+mov		r14, 0
+
+div_:
+								;rax already has its needed value
+xor		rdx, rdx				;remainder
+mov		rcx, 10					;divisor
+
+div		rcx						;take rdx, add 48 (ascii for 0) put in array, repeat
+
+add		rdx, 48
+mov		[r15], rdx				;move rdx into the byte r15 is pointing to
+add		r15, 1					;point to next byte
+add		r14, 1					;increment counter
+cmp		r14, 20					;20 is the max size, array is 21 to be able to null terminate (writeconsola requires it)
+jl		div_
+jge		fix
+
+
+;add null terminator (0)
+;=========================================================================================================
+fix:
+lea		r15, BYTE PTR printable
+add		r15, 21
+mov		BYTE PTR [r15], 0
+
+;get handle to console, move rax where the handle was stored into rcx, print 
+;=========================================================================================================
+print:
+mov		rcx, -11
+call	GetStdHandle
+
+mov		rcx, rax
+lea		rdx, printable
+mov		r8,  21
+mov		r9,  0
+push	0
+call	WriteConsoleA
+
+add		rsp, 8
+
+jmp		exit
+
+
+
+exit:
+add		rsp, 40
+ret
+
+main	ENDP
+END
+
